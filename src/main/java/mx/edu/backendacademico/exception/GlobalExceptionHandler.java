@@ -25,6 +25,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.CONFLICT, "MATRICULA_DUPLICADA", ex.getMessage());
     }
 
+    @ExceptionHandler(IdempotencyKeyInvalidException.class)
+    ProblemDetail claveInvalida(IdempotencyKeyInvalidException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "CLAVE_IDEMPOTENCIA_INVALIDA", ex.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyKeyReuseException.class)
+    ProblemDetail claveReutilizada(IdempotencyKeyReuseException ex) {
+        return problema(HttpStatus.CONFLICT, "CLAVE_IDEMPOTENCIA_REUTILIZADA", ex.getMessage());
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers,

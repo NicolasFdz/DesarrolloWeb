@@ -7,7 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import mx.edu.backendacademico.config.SecurityConfig;
 import mx.edu.backendacademico.domain.*;
+import mx.edu.backendacademico.dto.AlumnoResponse;
 import mx.edu.backendacademico.service.AlumnoService;
+import mx.edu.backendacademico.service.CrearAlumnoIdempotenteService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -21,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class SeguridadTest {
     @Autowired MockMvc mvc;
     @MockitoBean AlumnoService service;
+    @MockitoBean CrearAlumnoIdempotenteService idempotente;
     private static final String DATOS = """
         {"matricula":"S1","nombre":"Ada","correo":"ada@u.mx"}
         """;
@@ -44,10 +47,12 @@ class SeguridadTest {
     }
 
     @Test void docenteConCsrfPuedeCrear() throws Exception {
-        when(service.crear(anyString(), anyString(), anyString())).thenReturn(
-                new Alumno(1L, "S1", "Ada", "ada@u.mx", EstatusAlumno.ACTIVO));
+        when(idempotente.crear(anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new CrearAlumnoIdempotenteService.Resultado(
+                    201, "/api/v1/alumnos/1", new AlumnoResponse(1L, "S1", "Ada", "ada@u.mx", EstatusAlumno.ACTIVO)));
         mvc.perform(post("/api/v1/alumnos").with(httpBasic("docente", "docente123"))
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(DATOS))
+                .with(csrf()).header("Idempotency-Key", "seguridad-s1")
+                .contentType(MediaType.APPLICATION_JSON).content(DATOS))
                 .andExpect(status().isCreated());
     }
 }
