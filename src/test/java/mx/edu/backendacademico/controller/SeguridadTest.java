@@ -29,6 +29,23 @@ class SeguridadTest {
         mvc.perform(get("/api/v1/alumnos")).andExpect(status().isUnauthorized());
     }
 
+    @Test void alumnoSoloConsultaSuPropioRegistro() throws Exception {
+        when(service.buscar(7L)).thenReturn(
+                new Alumno(7L, "S7", "Ada", "ada@u.mx", EstatusAlumno.ACTIVO));
+
+        mvc.perform(get("/api/v1/alumnos/7").with(httpBasic("ada@u.mx", "alumno123")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/alumnos/7").with(httpBasic("emmy@u.mx", "alumno123")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/alumnos/7").with(httpBasic("docente", "docente123")))
+                .andExpect(status().isOk());
+    }
+
+    @Test void alumnoNoPuedeListarRegistrosDeOtros() throws Exception {
+        mvc.perform(get("/api/v1/alumnos").with(httpBasic("alumno", "alumno123")))
+                .andExpect(status().isForbidden());
+    }
+
     @Test void alumnoNoPuedeCrearAunqueTengaCsrf() throws Exception {
         // Token correcto: el 403 de esta prueba se debe al rol.
         mvc.perform(post("/api/v1/alumnos").with(httpBasic("alumno", "alumno123"))
